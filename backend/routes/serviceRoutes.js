@@ -11,11 +11,13 @@ const {
   getServices,
   getServiceById,
   updateService,
+  archiveService,
 } = require("../controllers/serviceController");
 
 router.get("/", getServices);
 router.get("/:id", getServiceById);
 router.post("/", validateService, createService);
 router.patch("/:id", validateServiceUpdate, updateService);
+router.delete("/:id", archiveService);
 
 module.exports = router;

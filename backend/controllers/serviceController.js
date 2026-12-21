@@ -3,7 +3,7 @@ const Service = require("../models/service");
 
 const getServices = async (req, res) => {
   try {
-    const services = await Service.find();
+    const services = await Service.find({ isActive: true });
 
     return res.status(200).json({
       success: true,
@@ -31,7 +31,7 @@ const getServiceById = async (req, res) => {
   }
 
   try {
-    const service = await Service.findById(id);
+    const service = await Service.findOne({ _id: id, isActive: true });
 
     if (!service) {
       return res.status(404).json({
@@ -67,10 +67,14 @@ const updateService = async (req, res) => {
   }
 
   try {
-    const service = await Service.findByIdAndUpdate(id, req.body, {
-      new: true,
-      runValidators: true,
-    });
+    const service = await Service.findOneAndUpdate(
+      { _id: id, isActive: true },
+      req.body,
+      {
+        new: true,
+        runValidators: true,
+      },
+    );
 
     if (!service) {
       return res.status(404).json({
@@ -94,6 +98,46 @@ const updateService = async (req, res) => {
   }
 };
 
+const archiveService = async (req, res) => {
+  const { id } = req.params;
+
+  if (!mongoose.Types.ObjectId.isValid(id)) {
+    return res.status(400).json({
+      success: false,
+      message: "Invalid service ID",
+      data: null,
+    });
+  }
+
+  try {
+    const service = await Service.findOneAndUpdate(
+      { _id: id, isActive: true },
+      { isActive: false },
+      { new: true },
+    );
+
+    if (!service) {
+      return res.status(404).json({
+        success: false,
+        message: "Service not found",
+        data: null,
+      });
+    }
+
+    return res.status(200).json({
+      success: true,
+      message: "Service archived successfully",
+      data: service,
+    });
+  } catch (error) {
+    return res.status(500).json({
+      success: false,
+      message: "Failed to archive service",
+      error: error.message,
+    });
+  }
+};
+
 const createService = async (req, res) => {
   try {
     const service = await Service.create(req.body);
@@ -112,4 +156,10 @@ const createService = async (req, res) => {
   }
 };
 
-module.exports = { createService, getServices, getServiceById, updateService };
+module.exports = {
+  createService,
+  getServices,
+  getServiceById,
+  updateService,
+  archiveService,
+};
